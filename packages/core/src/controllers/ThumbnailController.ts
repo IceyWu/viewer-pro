@@ -16,12 +16,16 @@ function getThumbnailPitch(): number {
   return width + border + margin;
 }
 
-function shouldVirtualize(container: HTMLElement, imageCount: number): boolean {
+function getThumbnailViewportWidth(container: HTMLElement): number {
   const mobile = window.matchMedia("(max-width: 768px)").matches;
   const estimatedWidth = mobile
     ? window.innerWidth
     : Math.max(320, window.innerWidth * 0.8);
-  const visibleWidth = container.clientWidth || estimatedWidth;
+  return container.clientWidth || estimatedWidth;
+}
+
+function shouldVirtualize(container: HTMLElement, imageCount: number): boolean {
+  const visibleWidth = getThumbnailViewportWidth(container);
   const perScreen = Math.max(1, Math.ceil(visibleWidth / getThumbnailPitch()));
   return imageCount > perScreen * 2;
 }
@@ -30,7 +34,8 @@ export class ThumbnailController {
   private lastActiveIndex = -1;
   private lastImages: ViewerItem[] | null = null;
   private observer: IntersectionObserver | null = null;
-  private renderedStart = 0;
+  private renderedWindow: { start: number; end: number; pitch: number } | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private virtualized = false;
   private scrollFrame = 0;
   private readonly onScroll = () => {
@@ -50,6 +55,15 @@ export class ThumbnailController {
 
   public update(images: ViewerItem[], currentIndex: number): void {
     const { container } = this.options;
+    if (!this.resizeObserver && typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.lastImages && container.clientWidth > 0) {
+          this.update(this.lastImages, this.lastActiveIndex);
+        }
+      });
+      this.resizeObserver.observe(container);
+    }
+
     const indexChanged = this.lastActiveIndex !== currentIndex;
     const shouldUseVirtualList = shouldVirtualize(container, images.length);
     const needsRebuild =
@@ -59,6 +73,7 @@ export class ThumbnailController {
     if (needsRebuild) {
       this.observer?.disconnect();
       this.observer = this.createObserver();
+      this.renderedWindow = null;
       this.virtualized = shouldUseVirtualList;
       this.lastImages = images;
       this.lastActiveIndex = currentIndex;
@@ -71,13 +86,14 @@ export class ThumbnailController {
         });
         container.replaceChildren(fragment);
         this.observeChildren();
-        this.renderedStart = 0;
       }
-    } else if (this.lastActiveIndex !== currentIndex) {
-      this.setActive(this.lastActiveIndex, false);
-      this.lastActiveIndex = currentIndex;
-      this.setActive(currentIndex, true);
-      if (this.virtualized) this.renderWindow(currentIndex);
+    } else {
+      if (indexChanged) {
+        this.setActive(this.lastActiveIndex, false);
+        this.lastActiveIndex = currentIndex;
+        this.setActive(currentIndex, true);
+      }
+      if (this.virtualized) this.renderWindow(currentIndex, indexChanged);
     }
 
     if (!this.observer) {
@@ -106,7 +122,9 @@ export class ThumbnailController {
   public reset(): void {
     this.lastActiveIndex = -1;
     this.lastImages = null;
-    this.renderedStart = 0;
+    this.renderedWindow = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.virtualized = false;
     if (this.scrollFrame) cancelAnimationFrame(this.scrollFrame);
     this.scrollFrame = 0;
@@ -156,7 +174,7 @@ export class ThumbnailController {
     const images = this.lastImages;
     if (!images) return;
     const pitch = getThumbnailPitch();
-    const visibleCount = Math.ceil(container.clientWidth / pitch) + OVERSCAN * 2;
+    const visibleCount = Math.ceil(getThumbnailViewportWidth(container) / pitch) + OVERSCAN * 2;
     const start = this.virtualized
       ? Math.max(
           0,
@@ -172,7 +190,11 @@ export class ThumbnailController {
         : start
       : start;
     const end = Math.min(images.length, targetStart + visibleCount);
-    if (targetStart === this.renderedStart && container.children.length > 0) {
+    if (
+      this.renderedWindow?.start === targetStart &&
+      this.renderedWindow.end === end &&
+      this.renderedWindow.pitch === pitch
+    ) {
       this.setActive(currentIndex, true);
       return;
     }
@@ -188,7 +210,7 @@ export class ThumbnailController {
       fragment.appendChild(this.createSpacer((images.length - end) * pitch));
     }
     container.replaceChildren(fragment);
-    this.renderedStart = targetStart;
+    this.renderedWindow = { start: targetStart, end, pitch };
     this.observeChildren();
   }
 

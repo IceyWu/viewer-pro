@@ -1,130 +1,93 @@
-<h1 align="center">ViewerPro</h1>
-<p align="center">现代化的图片预览组件，框架无关、零依赖。</p>
+# ViewerPro
 
-<p align="center">
-  <a href="https://www.npmjs.com/package/viewer-pro"><img src="https://img.shields.io/npm/v/viewer-pro.svg" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/viewer-pro"><img src="https://img.shields.io/npm/dm/viewer-pro.svg" alt="monthly downloads"></a>
-  <a href="https://www.npmjs.com/package/viewer-pro"><img src="https://img.shields.io/npm/dt/viewer-pro.svg" alt="total downloads"></a>
-  <a href="https://bundlephobia.com/package/viewer-pro"><img src="https://img.shields.io/bundlephobia/minzip/viewer-pro" alt="bundle size"></a>
-  <a href="https://github.com/iceywu/viewer-pro/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/viewer-pro.svg" alt="license"></a>
-  <a href="https://github.com/iceywu/viewer-pro"><img src="https://img.shields.io/github/stars/iceywu/viewer-pro?style=social" alt="github stars"></a>
-</p>
+English · [简体中文](README_CN.md)
 
----
+A framework-agnostic image viewer for the web with zoom, thumbnail navigation, and a customizable info panel.
 
-## 特性
+[![npm](https://img.shields.io/npm/v/viewer-pro.svg)](https://www.npmjs.com/package/viewer-pro)
+[![Docs and demo](https://img.shields.io/badge/docs-demo-2563eb)](https://viewer-pro.netlify.app/)
+![License: MIT](https://img.shields.io/npm/l/viewer-pro.svg)
 
-- 🖼️ **图片预览** — 缩放、拖拽、旋转、切换、全屏、下载
-- 🎯 **缩略图导航** — 首次打开后按需渲染，可视区域懒加载，大图集友好
-- ⚙️ **自定义扩展** — `loadingNode` / `renderNode` / `infoRender` 三个扩展点，覆盖 loading、预览内容、信息面板
-- 🎭 **主题系统** — 深色 / 浅色 / 自动，运行时可切换
-- 🚀 **双渲染后端** — CSS 或 WebGL，按图片尺寸自动选择（超大图走 GPU）
-- 📱 **移动端适配** — 可配置工具栏、左右滑动切换、手势缩放
-- ⌨️ **键盘快捷键** — Esc / 方向键 / +- / f / d 等
-- 🧩 **框架无关** — 原生 JS / Vue / React / Angular 均可使用，UMD + ESM + CJS 三种格式
+## Features
 
-## 安装
+- **Image controls**: Zoom, pan, rotate, navigate, go fullscreen, or download.
+- **Thumbnail navigation**: Long lists render only the thumbnails around the visible area and load images on demand. The rendered range adjusts when the panel changes width.
+- **Custom rendering**: Customize loading, preview content, and the info panel with `loadingNode`, `renderNode`, and `infoRender`.
+- **Desktop and mobile**: Dark, light, and automatic themes, configurable mobile controls, swipe gestures, and keyboard shortcuts.
+- **Rendering backends**: Choose `css`, `webgl`, or `auto` for your use case.
+- **Framework-agnostic**: Use it with plain JavaScript, React, Vue, or Angular. Ships ESM, CJS, and UMD builds.
 
-```bash
+## Install
+
+```sh
 pnpm add viewer-pro
 ```
 
-CSS 已内联在构建产物里，无需单独引入。
+The build includes its styles. No separate CSS import is needed.
 
-## 快速上手
+## Quick start
 
-```typescript
-import { ViewerPro } from 'viewer-pro'
+```ts
+import { ViewerPro } from "viewer-pro";
 
 const viewer = new ViewerPro({
   images: [
-    { src: 'https://example.com/1.jpg', thumbnail: 'https://example.com/1-s.jpg', title: '图片 1' },
-    { src: 'https://example.com/2.jpg', thumbnail: 'https://example.com/2-s.jpg', title: '图片 2' },
-  ]
-})
+    {
+      src: "https://picsum.photos/seed/120/1200/800",
+      thumbnail: "https://picsum.photos/seed/120/240/160",
+      title: "Example image",
+    },
+  ],
+});
 
-viewer.open(0)
+viewer.open(0);
 ```
 
-### 原生 HTML
+Use `src` for the full-size image and optionally supply a separate `thumbnail`. If omitted, the thumbnail uses `src`. Call `init()` to bind multiple page elements, and `destroy()` when unmounting.
+
+### Plain HTML
 
 ```html
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ViewerPro Demo</title>
-  <style>
-    .image-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 700px; }
-    .viewer-pro-item { cursor: pointer; border-radius: 8px; overflow: hidden; }
-    .viewer-pro-item img { width: 100%; height: 140px; object-fit: cover; display: block; }
-  </style>
-</head>
-<body>
-  <div class="image-grid">
-    <div class="viewer-pro-item"><img src="https://picsum.photos/seed/120/240/160" /></div>
-    <div class="viewer-pro-item"><img src="https://picsum.photos/seed/121/240/160" /></div>
-    <div class="viewer-pro-item"><img src="https://picsum.photos/seed/122/240/160" /></div>
-  </div>
-
-  <script src="https://unpkg.com/viewer-pro/dist/ViewerPro.js"></script>
-  <script>
-    const viewer = new ViewerPro({
-      images: [
-        { src: "https://picsum.photos/seed/120/1200/800", thumbnail: "https://picsum.photos/seed/120/240/160", title: "图片 1" },
-        { src: "https://picsum.photos/seed/121/1200/800", thumbnail: "https://picsum.photos/seed/121/240/160", title: "图片 2" },
-        { src: "https://picsum.photos/seed/122/1200/800", thumbnail: "https://picsum.photos/seed/122/240/160", title: "图片 3" },
-      ]
-    });
-    viewer.init();
-  </script>
-</body>
-</html>
+<button class="viewer-pro-item" type="button">Preview image</button>
+<script src="https://unpkg.com/viewer-pro/dist/ViewerPro.js"></script>
+<script>
+  const viewer = new window.ViewerPro({
+    images: [{ src: "https://picsum.photos/seed/120/1200/800" }],
+  });
+  viewer.init();
+</script>
 ```
-
-`init()` 自动给 `.viewer-pro-item` 绑定点击事件，可通过 `itemSelector` 自定义选择器。
 
 ## API
 
-| 方法 | 说明 |
+| Method | Description |
 | --- | --- |
-| `open(index)` | 打开预览 |
-| `close()` | 关闭预览 |
-| `addImages(images)` | 替换图片列表 |
-| `init()` | 自动绑定 `itemSelector` 元素的点击事件（默认 `.viewer-pro-item`） |
-| `showInfoPanel()` / `hideInfoPanel()` / `toggleInfo()` | 信息面板 |
-| `showThumbnails()` / `hideThumbnails()` / `toggleThumbnailNav()` | 缩略图导航 |
-| `setTheme(theme)` / `getTheme()` | 主题 |
-| `setZoomConfig(config)` / `getZoomConfig()` | 缩放配置 |
-| `getState()` | 当前状态（scale / translate / rotation / index） |
-| `onTransform(listener)` | 订阅变换状态，返回取消函数 |
-| `notifyContentReady()` / `closeLoading()` | 自定义渲染/loading 流程控制 |
-| `destroy()` | 销毁实例 |
+| `open(index)` / `close()` | Open or close the viewer. Indexes are zero-based. |
+| `init()` | Bind click handlers to elements matching `itemSelector` (default: `.viewer-pro-item`). |
+| `addImages(images)` | Replace the image list. |
+| `showThumbnails()` / `hideThumbnails()` / `toggleThumbnailNav()` | Control the thumbnail strip. |
+| `showInfoPanel()` / `hideInfoPanel()` / `toggleInfo()` | Control the info panel. |
+| `setTheme(theme)` / `getTheme()` | Set or read the theme. |
+| `setZoomConfig(config)` / `getZoomConfig()` | Set or read the zoom configuration. |
+| `getState()` / `onTransform(listener)` | Read or subscribe to zoom, offset, rotation, and index. The listener method returns an unsubscribe function. |
+| `notifyContentReady()` / `closeLoading()` | Signal content readiness or dismiss the loading state when using custom rendering. |
+| `destroy()` | Dispose of the instance on unmount. |
 
-## 文档
+See the [ViewerPro documentation](https://viewer-pro.netlify.app/) for all options and live examples.
 
-完整文档和在线 Demo：[viewer-pro.netlify.app](https://viewer-pro.netlify.app/)
+## Local development
 
-## 项目结构
-
-```
-viewer-pro/
-├── packages/core/     # 核心包 (npm: viewer-pro)
-├── playground/        # Vue 3 演示 + HTML 演示
-└── docs/              # VitePress 文档站点
+```sh
+pnpm install --frozen-lockfile
+pnpm type-check
+pnpm build
+pnpm dev:playground
 ```
 
-## 开发
-
-```bash
-pnpm install
-pnpm build            # 构建核心包
-pnpm dev:core         # 核心包 watch
-pnpm dev:playground   # Vue playground
-pnpm dev:docs         # 文档站点
-```
+- `packages/core/`：ViewerPro core package (npm: `viewer-pro`).
+- `playground/`：Vue 3 and plain HTML examples.
+- `docs/`：VitePress documentation site. Run `pnpm dev:docs` to start it.
 
 ## License
 
-[MIT](LICENSE) © [Icey Wu](https://github.com/iceywu)
+MIT · [Icey Wu](https://github.com/iceywu)
