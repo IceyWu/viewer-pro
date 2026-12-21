@@ -1,5 +1,11 @@
 # viewer-pro
 
+## 0.2.2
+
+### Patch Changes
+
+- d5252d3: Fix empty gaps in virtualized thumbnail strips when a preview opens or changes width. Refresh the English and Chinese READMEs and verify the standalone HTML example.
+
 ## 0.2.1
 
 ### Patch Changes
